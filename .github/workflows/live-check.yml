@@ -1,11 +1,11 @@
 name: live-check
 
-# Test na ZYWYM zrodle (API panstwowe / UE). Uruchamiany po kazdym pushu na main
-# i recznie. Sprawdza, czy connector faktycznie dziala z prawdziwym API.
+# Test na ZYWYM zrodle CBOSA. UWAGA: orzeczenia.nsa.gov.pl zrywa polaczenia TLS
+# z serwerow GitHub Actions (adresy spoza PL) - sprawdzone 2026-12-01. Dlatego tylko
+# reczne uruchomienie (np. z self-hosted runnera w PL). Na co dzien: `npm run smoke`
+# z komputera w Polsce. Testy offline (CI) uzywaja prawdziwych stron CBOSA z test/fixtures.
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
