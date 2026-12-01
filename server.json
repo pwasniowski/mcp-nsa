@@ -1,18 +1,18 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.matematicsolutions/mcp-nsa",
+  "name": "io.github.pwasniowski/mcp-nsa",
   "description": "MCP server for Polish administrative court rulings (NSA/WSA) via CBOSA with citations.",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "repository": {
-    "url": "https://github.com/matematicsolutions/mcp-nsa",
+    "url": "https://github.com/pwasniowski/mcp-nsa",
     "source": "github"
   },
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "@matematicsolutions/mcp-nsa",
-      "version": "1.4.1",
+      "identifier": "@legal-link/mcp-nsa",
+      "version": "1.5.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

@@ -3,6 +3,65 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) +
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-01
+
+Trafnosc i czytelnosc wynikow po zgloszeniu z testu na zywo + przeniesienie repozytorium.
+Wersja minor: nowe, opcjonalne parametry i pola wyniku; stare wywolania dzialaja bez zmian
+(descriptor lock zaktualizowany swiadomie).
+
+### Fixed
+
+- **Dlugie zapytanie -> 0 wynikow** (krotkie "nalezyta starannosc kontrahent" -> 7710). Przyczyna:
+  `query` idzie do pola CBOSA `wszystkieSlowa` = KAZDE slowo musi wystapic (AND, z odmiana);
+  zdanie z "w", "a", "art." itd. prawie nigdy nic nie znajduje. Format dat (`odDaty`/`doDaty`,
+  YYYY-MM-DD) byl poprawny (zweryfikowany na zywo 2026-07-08). Teraz: przy 0 wynikow na stronie 1
+  konektor sam ponawia z zapytaniem bez slow nieznaczacych i interpunkcji, potem z 4 i 2 pierwszymi
+  terminami (max 3 dodatkowe zapytania, throttling bez zmian), i mowi o tym na poczatku odpowiedzi
+  oraz w `structuredContent.query_relaxation`. Przy prawdziwym zerze - podpowiedzi (AND, daty, filtry).
+- **Daty**: `dateFrom`/`dateTo` normalizowane do YYYY-MM-DD (przyjmowane tez `YYYY`, `YYYY-MM`,
+  `DD.MM.YYYY`); nieczytelna data albo `dateFrom > dateTo` -> `invalid_args` zamiast cichego zera z CBOSA.
+- **"Fragment" pokazywal sklad orzekajacy** (poczatek sentencji). Teraz lista wynikow jest parsowana
+  po pozycjach (sygnatura, rodzaj, sad, data, fragment CBOSA wokol trafienia; orzeczenia powiazane nie
+  sa juz liczone jako trafienia), a dla top-5 sa symbol z opisem, hasla tematyczne, skarzony organ,
+  tresc wyniku, teza (jesli jest) i przedmiot sprawy z sentencji (od "w sprawie ze skargi"/"w przedmiocie").
+  Pokazywane sa wszystkie pozycje strony, nie tylko 5.
+- **Parser dokumentu**: "Hasla tematyczne" zwracaly tylko pierwsze haslo (tekst do pierwszego `<br>`),
+  "Powolane przepisy" byly puste (wartosc zaczyna sie od linku), "Symbol z opisem", "Skarzony organ",
+  "Tresc wyniku" nie byly czytane; `decision_type` niosl caly naglowek ("II FSK 2870/18 - Wyrok NSA") -
+  teraz sam rodzaj ("Wyrok"). Sekcje tekstu czytane do konca komorki (zagniezdzony `<span>` nie ucina).
+
+### Added
+
+- `search`: filtry `symbol` (pole `symbole`, np. `6110` VAT), `keywords` (`hasla`), `organ`
+  (`rodzajOrganu`), `judgmentType` (`rodzaj`: Wyrok/Postanowienie/Uchwała). Nowe pola `hasla` i
+  `rodzajOrganu` wysylane tylko gdy podane. UWAGA: nazwy pol `hasla`/`rodzajOrganu` i wartosci
+  `rodzaj` pochodza z formularza CBOSA, ale NIE zostaly zweryfikowane na zywo (CBOSA niedostepne
+  ze srodowiska wydania) - dlatego wynik pokazuje "Warunki zastosowane przez CBOSA" (echo serwera),
+  po ktorym widac, czy filtr zostal przyjety. Do sprawdzenia `npm run smoke` z sieci z dostepem.
+- `structuredContent` search: `total`, `query_relaxation`, `cbosa_conditions`; citations maja
+  `keywords`, `symbols`, `organ`, `has_reasons`, `detail_fetched` (pozycje 6-10 z samej listy).
+- `get_judgment`: `section` (`tezy` / `sentencja` / `uzasadnienie` / `zdanie_odrebne` / `hasla` = same
+  metadane), `offset`, `maxChars` (500-50000, domyslnie 10000 zamiast stalych 2000); mapa sekcji z
+  pozycjami w tekscie i `structuredContent.sections` / `text_slice.next_offset` (wzorzec mcp-eureka).
+- Instrukcje: CBOSA sortuje po dacie, nie po trafnosci - temat zawezaj filtrami.
+
+### Changed
+
+- Repozytorium przeniesione do https://github.com/pwasniowski/mcp-nsa; paczka `@legal-link/mcp-nsa`,
+  nazwa w MCP Registry `io.github.pwasniowski/mcp-nsa`. README: uruchamianie z GitHuba
+  `npx -y github:pwasniowski/mcp-nsa` + konfiguracja Claude Desktop.
+- Dockerfile buduje ze zrodel (nie zalezy od wydania na npm).
+- Workflow `release` tylko recznie (`workflow_dispatch`); bez sekretu `NPM_TOKEN` bramki przechodza,
+  a publikacja jest pomijana z komunikatem zamiast konczyc sie bledem. Rejestr MCP tylko po udanej
+  publikacji npm albo na zadanie (`registry_only`).
+- LICENSE bez zmian (MIT, oryginalne prawa autorskie).
+
+### Verification
+
+- Offline: `npm run test:parse`, `test:e2e` (34 testy, w tym nowy `test/relevance.test.mjs` na zrzutach
+  CBOSA z test/fixtures + atrapie HTTP), `test:conformance`, `drift`, `test:descriptors`, `test:package`.
+- NIE zweryfikowane na zywo: orzeczenia.nsa.gov.pl zablokowane w srodowisku wydania (connection reset).
+
 ## [1.4.1] - 2026-10-13
 
 Aktualizacja zaleznosci (bezpieczenstwo). Bez zmian w kodzie serwera i w kontrakcie narzedzi.

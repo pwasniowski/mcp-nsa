@@ -8,7 +8,7 @@ An **MCP (Model Context Protocol)** server for the **case law of the Polish admi
 
 This is where Polish **GDPR / tax / administrative** case law lives - practically every ruling of interest to compliance and tax law firms.
 
-One of MateMatic's 5 Polish-law connectors ([`mcp-saos`](https://github.com/matematicsolutions/mcp-saos), [`mcp-nsa`](https://github.com/matematicsolutions/mcp-nsa) (this one), [`mcp-isap`](https://github.com/matematicsolutions/mcp-isap), [`mcp-krs`](https://github.com/matematicsolutions/mcp-krs), [`mcp-eu-sparql`](https://github.com/matematicsolutions/mcp-eu-sparql)).
+One of MateMatic's 5 Polish-law connectors ([`mcp-saos`](https://github.com/matematicsolutions/mcp-saos), [`mcp-nsa`](https://github.com/pwasniowski/mcp-nsa) (this one), [`mcp-isap`](https://github.com/matematicsolutions/mcp-isap), [`mcp-krs`](https://github.com/matematicsolutions/mcp-krs), [`mcp-eu-sparql`](https://github.com/matematicsolutions/mcp-eu-sparql)).
 
 ## MateMatic context (HARD CONSTRAINTS)
 
@@ -72,4 +72,4 @@ The [AGENTS.md](https://agents.md) standard. For Claude Code there is additional
 
 **MIT** - see [LICENSE](./LICENSE).
 
-Citation: *MateMatic Solutions (2026), mcp-nsa - MCP server for Polish NSA/WSA case law (CBOSA), https://github.com/matematicsolutions/mcp-nsa, MIT.*
+Citation: *MateMatic Solutions (2026), mcp-nsa - MCP server for Polish NSA/WSA case law (CBOSA), https://github.com/pwasniowski/mcp-nsa, MIT.*

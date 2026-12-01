@@ -1,30 +1,36 @@
 name: release
 
-# Publish to npm + MCP Registry on version tag (e.g. `git tag v1.1.1 && git push origin v1.1.1`).
+# Publish to npm + MCP Registry - MANUAL ONLY (Actions -> release -> Run workflow).
 #
-# NPM AUTH — first publish of a brand-new scoped package:
-#   npm trusted publishing (OIDC) is configured in the settings of an ALREADY-EXISTING
-#   package — there is no PyPI-style pending-publisher pre-registration. So the FIRST
-#   release authenticates with a granular automation token (secret NPM_TOKEN) while still
-#   emitting build provenance (id-token: write). After the package exists, configure a
-#   trusted publisher on npmjs.com → package settings and the token can be removed for OIDC.
-# Requires Node >= 22.14.0 and npm CLI >= 11.5.1.
+# Repo moved to github.com/pwasniowski/mcp-nsa; package renamed to @legal-link/mcp-nsa.
+# Until an npm token exists the workflow must not fail:
+#   - no tag trigger (pushing a v* tag no longer publishes anything by itself),
+#   - the npm job runs the release gates, then SKIPS `npm publish` with a notice when the
+#     NPM_TOKEN secret is not set (job stays green),
+#   - the MCP Registry job runs only when the npm publish actually happened in this run,
+#     or when explicitly requested (registry_only) for an already-published version.
+# Running from GitHub needs no release at all: `npx -y github:pwasniowski/mcp-nsa`.
 
 on:
-  push:
-    tags:
-      - "v*"
-  workflow_dispatch: {}   # manual re-run of the MCP Registry publish without bumping the package version
+  workflow_dispatch:
+    inputs:
+      registry_only:
+        description: "Skip npm; only (re)publish server.json to the MCP Registry (version must already be on npm)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  id-token: write   # required for npm provenance attestation (and later full OIDC)
+  id-token: write   # npm provenance attestation and MCP Registry OIDC login
 
 jobs:
   build-and-publish-npm:
-    if: github.event_name == 'push'   # only on a version tag; skipped on manual dispatch
+    if: ${{ !inputs.registry_only }}
     runs-on: ubuntu-latest
-    environment: npm
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,9 +46,8 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Do 2026-10-13 wydanie szlo `npm ci -> build -> publish` bez zadnego testu: bramki
-      # chronily tylko laptopa. Smoke i conformance (oba bija w zywe CBOSA) celowo poza
-      # wydaniem - awaria zrodla nie blokuje NASZEGO wydania.
+      # Release gates (offline). Live smoke stays outside the release on purpose -
+      # a source outage must not block OUR release.
       - name: Run gates before publishing
         run: |
           npm run drift
@@ -51,18 +56,22 @@ jobs:
           npm run test:descriptors
           npm run test:package
 
-      # --provenance dropped: npm@latest global reinstall corrupts the bundled
-      # sigstore module in this runner image (MODULE_NOT_FOUND 'sigstore'),
-      # and the default npm shipped with setup-node is new enough to publish.
       - name: Publish to npm (granular token)
-        run: npm publish --access public
+        id: publish
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "::notice::NPM_TOKEN secret is not set - skipping npm publish (gates passed)."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          npm publish --access public
+          echo "published=true" >> "$GITHUB_OUTPUT"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   publish-mcp-registry:
     needs: build-and-publish-npm
-    # run after a successful npm publish, OR standalone on manual dispatch
-    if: always() && (github.event_name == 'workflow_dispatch' || needs.build-and-publish-npm.result == 'success')
+    if: ${{ always() && (inputs.registry_only || needs.build-and-publish-npm.outputs.published == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -75,8 +84,8 @@ jobs:
           curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_amd64.tar.gz" | tar xz mcp-publisher
           sudo mv mcp-publisher /usr/local/bin/
 
-      # Rejestr MCP waliduje paczke na npm i odrzuca wpis z 404, jesli zapyta za wczesnie
-      # (zmierzone 2026-10-13 przy mcp-krs 1.1.2: npm publish OK, rejestr 400 "version not found").
+      # The MCP Registry validates the package on npm and rejects the entry with 404 if asked
+      # too early (measured 2026-10-13 on mcp-krs 1.1.2).
       - name: Wait for the npm version to be visible
         run: |
           PKG=$(node -p "require('./package.json').name")

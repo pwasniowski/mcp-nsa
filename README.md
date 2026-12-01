@@ -2,17 +2,27 @@
 
 ## Installation (one command)
 
-Published on npm + the MCP Registry (`io.github.matematicsolutions/mcp-nsa`). Run without cloning:
+Run straight from GitHub (no npm release needed; npm clones the repo and builds it via `prepare`):
 
 ```bash
-npx -y @matematicsolutions/mcp-nsa
+npx -y github:pwasniowski/mcp-nsa
 ```
 
-MCP client configuration (stdio):
+Claude Desktop (`claude_desktop_config.json`, section `mcpServers`):
 
 ```json
-{ "mcpServers": { "mcp-nsa": { "command": "npx", "args": ["-y", "@matematicsolutions/mcp-nsa"] } } }
+{
+  "mcpServers": {
+    "mcp-nsa": {
+      "command": "npx",
+      "args": ["-y", "github:pwasniowski/mcp-nsa"]
+    }
+  }
+}
 ```
+
+Once published to npm as `@legal-link/mcp-nsa`, `npx -y @legal-link/mcp-nsa` works the same way
+(MCP Registry name: `io.github.pwasniowski/mcp-nsa`).
 
 (Building from source - below.)
 
@@ -37,11 +47,21 @@ Yet that is exactly where the substantive case law lives:
 
 ## Tools
 
-- **`search(query, caseNumber?, court?, dateFrom?, dateTo?, pageNumber?)`**
-  - search by keyword, case number, court, date. Fetches the top 5 full
-  rulings (case number, court, date, panel, keywords, legal basis, excerpt).
-- **`get_judgment(doc_id)`** - full ruling by 10-character hex doc_id
-  (from the CBOSA URL, e.g. `7E50984BB7`).
+- **`search(query, caseNumber?, court?, dateFrom?, dateTo?, pageNumber?, symbol?, keywords?, organ?, judgmentType?)`**
+  - one page of 10 hits (case number, type, court, date, CBOSA's own text excerpt around the hit);
+    for the first 5 also case symbol, subject keywords (hasla tematyczne), challenged authority,
+    outcome and the thesis / subject of the case - enough to judge relevance.
+  - `query` is CBOSA's "all words" field (AND, with inflection). When a long query returns 0,
+    the server retries with a relaxed query (no stop-words, then the first 4 / 2 terms) and says
+    so (`structuredContent.query_relaxation`).
+  - topic filters: `symbol` (e.g. `6110` VAT), `keywords` (CBOSA subject keyword), `organ`,
+    `judgmentType` (Wyrok / Postanowienie / Uchwała). CBOSA sorts by date, not relevance.
+  - dates: `YYYY-MM-DD` (also `YYYY`, `YYYY-MM`, `DD.MM.YYYY`); an unreadable date is `invalid_args`.
+- **`get_judgment(doc_id, section?, offset?, maxChars?)`** - ruling by 10-character hex doc_id
+  (from the CBOSA URL, e.g. `7E50984BB7`): metadata, a section map (tezy / sentencja /
+  uzasadnienie / zdanie_odrebne with character offsets) and a text window (default 10 000,
+  max 50 000 chars). `section="uzasadnienie"` jumps to the court's reasoning,
+  `section="hasla"` returns metadata only; continue with `offset`.
 - **`search_by_case(caseNumber)`** - shortcut: search by case number
   (e.g. `III OSK 1377/23`, `I SA/Gl 659/22`).
 
