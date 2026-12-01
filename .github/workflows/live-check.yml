@@ -23,4 +23,12 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Smoke na zywym API
-        run: node test/smoke.mjs
+        run: |
+          set +e
+          node test/smoke.mjs > smoke.log 2>&1
+          kod=$?
+          cat smoke.log
+          # Wynik jako adnotacja (czytelna przez API check-runs, bez pobierania logow)
+          tresc=$(tail -c 60000 smoke.log | sed -e 's/%/%25/g' | sed -e ':a;N;$!ba;s/\n/%0A/g')
+          if [ "$kod" -eq 0 ]; then echo "::notice title=live-check PASS::$tresc"; else echo "::error title=live-check FAIL ($kod)::$tresc"; fi
+          exit "$kod"
