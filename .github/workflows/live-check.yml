@@ -1,0 +1,26 @@
+name: live-check
+
+# Test na ZYWYM zrodle (API panstwowe / UE). Uruchamiany po kazdym pushu na main
+# i recznie. Sprawdza, czy connector faktycznie dziala z prawdziwym API.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run build
+      - name: Smoke na zywym API
+        run: node test/smoke.mjs
