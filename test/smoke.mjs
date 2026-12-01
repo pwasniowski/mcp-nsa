@@ -145,7 +145,7 @@ async function runSmoke() {
         const docText = doc.content?.[0]?.text ?? "";
         check(!doc.isError, "get_judgment bez isError");
         check(docText.includes("II FSK 2870/18"), "get_judgment sygnatura zgodna");
-        check(/Tresc \(pierwsze 2000 znakow/.test(docText), "get_judgment ma tresc");
+        check(/--- Tresc: znaki 0-/.test(docText) && /\[uzasadnienie\]/.test(docText), "get_judgment ma tresc i mape sekcji");
         prov(doc, "get_judgment", `/doc/${docId}`);
         prov(broad, "search", "orzeczenia.nsa.gov.pl/cbo/search");
 

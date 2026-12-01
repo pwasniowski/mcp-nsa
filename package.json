@@ -1,6 +1,6 @@
 {
-  "name": "@matematicsolutions/mcp-nsa",
-  "version": "1.4.1",
+  "name": "@legal-link/mcp-nsa",
+  "version": "1.5.0",
   "description": "MCP server - Polish administrative court rulings (NSA + WSA) via CBOSA (orzeczenia.nsa.gov.pl)",
   "main": "dist/index.js",
   "scripts": {
@@ -12,7 +12,7 @@
     "drift": "node test/drift.mjs",
     "test:conformance": "node test/invalid-args.mjs",
     "test:parse": "node test/parse.mjs",
-    "test:e2e": "node --test test/e2e-atrapa.test.mjs test/zero-wynikow.test.mjs test/package-gate.test.mjs test/sonda.test.mjs",
+    "test:e2e": "node --test test/e2e-atrapa.test.mjs test/zero-wynikow.test.mjs test/relevance.test.mjs test/package-gate.test.mjs test/sonda.test.mjs",
     "test:package": "node test/package-gate.mjs",
     "smoke": "node test/smoke.mjs"
   },
@@ -41,10 +41,10 @@
   "engines": {
     "node": ">=18.0.0"
   },
-  "mcpName": "io.github.matematicsolutions/mcp-nsa",
+  "mcpName": "io.github.pwasniowski/mcp-nsa",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/matematicsolutions/mcp-nsa.git"
+    "url": "git+https://github.com/pwasniowski/mcp-nsa.git"
   },
   "bin": {
     "mcp-nsa": "dist/index.js"
@@ -55,5 +55,9 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "homepage": "https://github.com/pwasniowski/mcp-nsa#readme",
+  "bugs": {
+    "url": "https://github.com/pwasniowski/mcp-nsa/issues"
   }
 }
