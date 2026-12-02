@@ -3,6 +3,12 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) +
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.2] - 2026-12-02
+
+### Naprawione
+- Pelny tekst odpowiedzi jest teraz takze w `structuredContent.text`. Claude Code pokazuje modelowi tylko `structuredContent`, gdy jest obecne - tekst z `content` (np. sklad zarzadu, tresc przepisu, uzasadnienie) do niego nie docieral (zgloszone 2026-12-02).
+- Nowy kod bledu `source_unreachable`: gdy CBOSA zrywa polaczenie juz przy nawiazywaniu (mimo ponowien), komunikat mowi, ze baza jest niedostepna z tej sieci i jak to sprawdzic (przegladarka), zamiast mylacego "sprobuj za chwile".
+
 ## [1.5.1] - 2026-12-02
 
 ### Naprawione

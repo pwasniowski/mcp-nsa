@@ -62,3 +62,16 @@ test("403 nie jest ponawiane", { timeout: 60000 }, async () => {
     assert.equal(posty, 1);
   } finally { await c.close(); a.zamknij(); }
 });
+
+test("CBOSA zawsze zrywa polaczenie -> source_unreachable (po 3 probach), nie 'sprobuj za chwile'", { timeout: 60000 }, async () => {
+  let posty = 0;
+  const a = await atrapa((req) => { if (req.url.startsWith("/cbo/search")) posty++; req.socket.destroy(); });
+  const c = await klient(a.base);
+  try {
+    const r = await c.callTool({ name: "search", arguments: { query: "test" } });
+    assert.equal(r.isError, true);
+    assert.equal(r.structuredContent.error_code, "source_unreachable");
+    assert.equal(posty, 3, "1 proba + 2 ponowienia");
+    assert.match(r.structuredContent.text, /niedostepna z tej sieci/);
+  } finally { await c.close(); a.zamknij(); }
+});

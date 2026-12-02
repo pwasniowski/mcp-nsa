@@ -1035,6 +1035,7 @@ Tool zwraca \`isError: true\` + tekst z prefixem \`[code]\`. Kody:
 - \`not_found\` - orzeczenie nie ma w CBOSA (HTTP 404/410 zrodla). Nie ponawiaj; sprobuj search z innym query lub czy nie sad powszechny.
 - \`upstream_error\` - blad CBOSA (HTTP, timeout). Retry raz przed surface do uzytkownika.
 - \`upstream_shape\` - CBOSA oddala strone 200 bez wynikow i bez swojego komunikatu "Nie znaleziono orzeczen" (blokada, captcha, zmiana ukladu). To NIE jest brak orzeczen - powiedz o awarii zrodla, nie ponawiaj w petli.
+- \`source_unreachable\` - CBOSA zrywa polaczenie juz przy nawiazywaniu (awaria serwisu albo blokada sieci), mimo automatycznych ponowien. Nie ponawiaj; powiedz uzytkownikowi, zeby sprawdzil https://orzeczenia.nsa.gov.pl w przegladarce.
 - \`forbidden\` - CBOSA odmowila dostepu (401/403). Nie ponawiaj, nie obchodz zabezpieczen - zglos czlowiekowi.
 
 ## Styl odpowiedzi
@@ -1203,7 +1204,8 @@ type ErrorCode =
     | "not_found"
     | "forbidden"
     | "upstream_shape"
-    | "upstream_error";
+    | "upstream_error"
+    | "source_unreachable";
 
 function errorResult(text: string, code: ErrorCode) {
     return {
@@ -1282,7 +1284,7 @@ function validateArgs(
 }
 
 const server = new Server(
-    { name: "mcp-nsa", version: "1.5.1" }, // keep in sync with package.json "version"
+    { name: "mcp-nsa", version: "1.5.2" }, // keep in sync with package.json "version"
     { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
 );
 
@@ -1418,6 +1420,33 @@ function zdanieWynikNiepelny(p: { czego_brakuje: string; dlaczego: string }): st
     return `Wynik niepelny: ${p.czego_brakuje} ${p.dlaczego}`;
 }
 
+// Claude Code (i niektore inne klienty MCP) pokazuja modelowi TYLKO structuredContent, gdy jest
+// obecne - pelny tekst odpowiedzi (content[].text) wtedy ginie (zgloszone 2026-12-02: sklad zarzadu,
+// tresc przepisu). Dlatego kazdy wynik z structuredContent dostaje w nim tez pole "text" z pelna trescia.
+export function zPelnymTekstem<T>(wynik: T): T {
+    const r = wynik as unknown as { content?: Array<{ type?: string; text?: string }>; structuredContent?: unknown };
+    const sc = r?.structuredContent;
+    if (!sc || typeof sc !== "object" || Array.isArray(sc) || !Array.isArray(r.content)) return wynik;
+    const tekst = r.content.filter((c) => c?.type === "text" && typeof c.text === "string").map((c) => c.text).join("\n\n");
+    if (!tekst) return wynik;
+    const klucz = "text" in (sc as Record<string, unknown>) ? "tresc_pelna" : "text";
+    r.structuredContent = { [klucz]: tekst, ...(sc as Record<string, unknown>) };
+    return wynik;
+}
+{
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const zarejestruj = server.setRequestHandler.bind(server) as (...a: any[]) => unknown;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (server as any).setRequestHandler = (schema: unknown, handler: (...a: any[]) => unknown) =>
+        zarejestruj(
+            schema,
+            schema === CallToolRequestSchema
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                ? async (...a: any[]) => zPelnymTekstem(await handler(...a))
+                : handler,
+        );
+}
+
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args } = request.params;
     const a = (args ?? {}) as Record<string, unknown>;
@@ -1515,6 +1544,18 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             return errorResult(
                 `${msg} To NIE jest brak orzeczen - powiedz uzytkownikowi o awarii zrodla.`,
                 "upstream_shape",
+            );
+        }
+        // 1.5.2: polaczenie zrywane juz przy nawiazywaniu (TLS) mimo ponowien - CBOSA nie odpowiada
+        // z tej sieci (awaria serwisu albo blokada sieci/firewalla). "Sprobuj za chwile" bylo mylace.
+        if (bladSieciPrzejsciowy(err) && !/HTTP timeout/i.test(msg)) {
+            return errorResult(
+                `Baza CBOSA (orzeczenia.nsa.gov.pl) jest niedostepna z tej sieci: polaczenie jest zrywane ` +
+                    `juz przy nawiazywaniu (${msg}), mimo 3 prob. To nie jest blad zapytania. Nie ponawiaj teraz. ` +
+                    `Powiedz uzytkownikowi, zeby otworzyl https://orzeczenia.nsa.gov.pl w przegladarce: jesli strona ` +
+                    `tez nie dziala - awaria CBOSA (sprobowac pozniej); jesli dziala - siec/firewall/VPN blokuje ` +
+                    `polaczenia programow z tym adresem (zglosic administratorowi sieci).`,
+                "source_unreachable",
             );
         }
         return errorResult(

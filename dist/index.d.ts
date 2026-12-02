@@ -110,5 +110,6 @@ export interface ContentSlice {
 }
 export declare function sliceJudgment(d: JudgmentDetail, view?: TextView): ContentSlice;
 export declare function searchParamsFrom(args: Record<string, unknown>): SearchParams;
+export declare function zPelnymTekstem<T>(wynik: T): T;
 export {};
 //# sourceMappingURL=index.d.ts.map
