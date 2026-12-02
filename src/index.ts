@@ -575,7 +575,7 @@ export function buildSearchForm(params: SearchParams): Record<string, string> {
         funkcja: "",
         submit: "Szukaj",
     };
-    // Pola dodane w 1.5.1 wysylamy TYLKO gdy uzytkownik je poda: pusta wartosc w nieznanym
+    // Pola dodane w 1.5.0 wysylamy TYLKO gdy uzytkownik je poda: pusta wartosc w nieznanym
     // selekcie potrafi zarejestrowac warunek, ktory zawsze daje 0 (jak `sad=0`, CHANGELOG 1.2).
     if (params.keywords) formData.hasla = params.keywords;
     if (params.organ) formData.rodzajOrganu = params.organ;
