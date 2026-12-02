@@ -3,6 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) +
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-02
+
+### Naprawione
+- Zerwane polaczenie z CBOSA ("socket hang up", zgloszone na zywo z PL) konczylo wyszukiwanie
+  bledem `upstream_error`. Teraz do 2 ponowien (po 1 s i 2,5 s) - tylko przy bledach sieci;
+  bledy HTTP (w tym 401/403) nie sa ponawiane. Test `test/zerwane-polaczenie.test.mjs`.
+
 ## [1.5.0] - 2026-12-01
 
 Trafnosc i czytelnosc wynikow po zgloszeniu z testu na zywo + przeniesienie repozytorium.

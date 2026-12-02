@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+/** Zerwane polaczenie (CBOSA potrafi zamknac gniazdo bez odpowiedzi: "socket hang up"). */
+export declare function bladSieciPrzejsciowy(err: unknown): boolean;
 export declare function extractDocIds(html: string): string[];
 export declare function extractTotalResults(html: string): number;
 export interface ListEntry {

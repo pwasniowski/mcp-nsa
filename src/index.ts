@@ -154,11 +154,31 @@ async function httpRequest(args: {
 
 const MIN_INTERVAL_MS = 500;
 let lastRequestAt = 0;
+/** Zerwane polaczenie (CBOSA potrafi zamknac gniazdo bez odpowiedzi: "socket hang up"). */
+export function bladSieciPrzejsciowy(err: unknown): boolean {
+    if (err instanceof CbosaHttpError) return false;
+    const e = err as { code?: string; message?: string };
+    return (
+        ["ECONNRESET", "ECONNREFUSED", "EPIPE", "ETIMEDOUT", "EAI_AGAIN"].includes(e?.code ?? "") ||
+        /socket hang up|HTTP timeout|network socket disconnected/i.test(e?.message ?? "")
+    );
+}
+
+const PONOWIENIA_MS = [1000, 2500];
 async function throttled<T>(fn: () => Promise<T>): Promise<T> {
-    const wait = Math.max(0, MIN_INTERVAL_MS - (Date.now() - lastRequestAt));
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    lastRequestAt = Date.now();
-    return fn();
+    for (let proba = 0; ; proba++) {
+        const wait = Math.max(0, MIN_INTERVAL_MS - (Date.now() - lastRequestAt));
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        lastRequestAt = Date.now();
+        try {
+            return await fn();
+        } catch (err) {
+            // 1.5.1: jedna-dwie ponowne proby na zerwanym polaczeniu (zgloszone na zywo z PL:
+            // "socket hang up"). Bledy HTTP (4xx/5xx) nie sa ponawiane.
+            if (proba >= PONOWIENIA_MS.length || !bladSieciPrzejsciowy(err)) throw err;
+            await new Promise((r) => setTimeout(r, PONOWIENIA_MS[proba]));
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -555,7 +575,7 @@ export function buildSearchForm(params: SearchParams): Record<string, string> {
         funkcja: "",
         submit: "Szukaj",
     };
-    // Pola dodane w 1.5.0 wysylamy TYLKO gdy uzytkownik je poda: pusta wartosc w nieznanym
+    // Pola dodane w 1.5.1 wysylamy TYLKO gdy uzytkownik je poda: pusta wartosc w nieznanym
     // selekcie potrafi zarejestrowac warunek, ktory zawsze daje 0 (jak `sad=0`, CHANGELOG 1.2).
     if (params.keywords) formData.hasla = params.keywords;
     if (params.organ) formData.rodzajOrganu = params.organ;
@@ -1262,7 +1282,7 @@ function validateArgs(
 }
 
 const server = new Server(
-    { name: "mcp-nsa", version: "1.5.0" }, // keep in sync with package.json "version"
+    { name: "mcp-nsa", version: "1.5.1" }, // keep in sync with package.json "version"
     { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
 );
 
