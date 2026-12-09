@@ -12,8 +12,6 @@ name: sonda-zgodnosci
 # 403 = przeglad czlowieka. Nie dopisuj tu automatycznego obchodzenia zabezpieczen.
 
 on:
-  schedule:
-    - cron: "26 5 * * *"
   workflow_dispatch:
 
 permissions:
